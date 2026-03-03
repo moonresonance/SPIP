@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.powermonitor.mapper.IotGatewayMapper">
+    <!--
+        IotGatewayMapper 仅使用 MyBatis-Plus 标准 CRUD，
+        关键字过滤通过 LambdaQueryWrapper 在 Service 层构造，
+        本 XML 预留扩展位置，如后续需关联 device 表可在此添加自定义联表查询。
+    -->
+</mapper>

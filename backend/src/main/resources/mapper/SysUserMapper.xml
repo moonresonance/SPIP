@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.powermonitor.mapper.SysUserMapper">
+
+    <!--
+        按用户名查询用户（仅返回 deleted=0 的有效用户）
+        用于登录鉴权（CustomUserDetailsService）
+    -->
+    <select id="findByUsername" resultType="com.powermonitor.entity.SysUser">
+        SELECT u.*
+        FROM sys_user u
+        WHERE u.username = #{username}
+          AND u.deleted  = 0
+    </select>
+
+</mapper>

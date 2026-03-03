@@ -1,0 +1,79 @@
+# ============================
+# 智能配电监控系统 .gitignore
+# ============================
+
+# ========== Java / Maven ==========
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+mvnw
+mvnw.cmd
+
+# Spring Boot 生成文件
+upload/
+reports/
+logs/
+*.log
+*.log.*
+
+# ========== Node.js / Vue3 ==========
+node_modules/
+dist/
+.vite/
+*.local
+
+# npm / yarn / pnpm lock (按需保留其中一个，这里忽略所有)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# ========== 数据库 / 敏感配置 ==========
+# 不要提交含真实密码的配置（可用 application-local.yml 代替）
+# application.yml  ← 根据需要决定是否忽略
+
+# ========== IDE ==========
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Eclipse
+.classpath
+.project
+.settings/
+.factorypath
+
+# ========== 操作系统 ==========
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ========== 临时文件 ==========
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~

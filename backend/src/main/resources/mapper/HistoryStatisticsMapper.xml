@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.powermonitor.mapper.HistoryStatisticsMapper">
+
+    <!--
+        按时间粒度聚合 realtime_data（无需预先 ETL 入 history_statistics）
+        statType: 1=小时  2=天（默认）  3=月
+        支持可选的 deviceId / startTime / endTime 过滤
+    -->
+    <select id="selectTrend" resultType="com.powermonitor.entity.HistoryStatistics">
+        SELECT
+            r.device_id,
+            d.device_name,
+            #{statType} AS stat_type,
+            <choose>
+                <when test="statType == 1">DATE_FORMAT(r.collect_time, '%Y-%m-%d %H:00:00')</when>
+                <when test="statType == 3">DATE_FORMAT(r.collect_time, '%Y-%m-01 00:00:00')</when>
+                <otherwise>DATE_FORMAT(r.collect_time, '%Y-%m-%d 00:00:00')</otherwise>
+            </choose>
+            AS stat_time,
+            ROUND(AVG(r.active_power),  2) AS avg_active_power,
+            ROUND(MAX(r.active_power),  2) AS max_active_power,
+            ROUND(MIN(r.active_power),  2) AS min_active_power,
+            ROUND(AVG(r.voltage_a),     2) AS avg_voltage_a,
+            ROUND(AVG(r.current_a),     2) AS avg_current_a,
+            ROUND(AVG(r.power_factor),  4) AS avg_power_factor,
+            ROUND(SUM(r.active_power * 2 / 3600), 4) AS total_energy,
+            ROUND(MAX(r.active_power),  2) AS max_demand,
+            ROUND(AVG(r.voltage_thd_a), 2) AS avg_thd_voltage,
+            ROUND(AVG(r.current_thd_a), 2) AS avg_thd_current
+        FROM realtime_data r
+        LEFT JOIN device_info d ON r.device_id = d.id
+        <where>
+            <if test="deviceId  != null">r.device_id = #{deviceId}</if>
+            <if test="startTime != null and startTime != ''">AND r.collect_time &gt;= #{startTime}</if>
+            <if test="endTime   != null and endTime   != ''">AND r.collect_time &lt;= #{endTime}</if>
+        </where>
+        GROUP BY r.device_id, d.device_name, stat_time
+        ORDER BY r.device_id, stat_time ASC
+    </select>
+
+    <!--
+        统计区间总用电量（kWh）
+        公式：active_power(kW) × 采样间隔(s) / 3600 → kWh，每 10s 采样一次 × 2 = Δt 因子
+        支持可选的 deviceId / startTime / endTime 过滤
+    -->
+    <select id="sumEnergy" resultType="java.lang.Double">
+        SELECT COALESCE(ROUND(SUM(active_power * 2 / 3600), 4), 0)
+        FROM realtime_data
+        <where>
+            <if test="deviceId  != null">device_id = #{deviceId}</if>
+            <if test="startTime != null and startTime != ''">AND collect_time &gt;= #{startTime}</if>
+            <if test="endTime   != null and endTime   != ''">AND collect_time &lt;= #{endTime}</if>
+        </where>
+    </select>
+
+</mapper>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.powermonitor.mapper.RealtimeDataMapper">
+
+    <!--
+        查询指定设备的最新一条实时数据，关联设备名
+        按 collect_time 倒序取第 1 条
+    -->
+    <select id="selectLatestByDeviceId" resultType="com.powermonitor.entity.RealtimeData">
+        SELECT r.*, d.device_name
+        FROM realtime_data r
+        LEFT JOIN device_info d ON r.device_id = d.id
+        WHERE r.device_id = #{deviceId}
+        ORDER BY r.collect_time DESC
+        LIMIT 1
+    </select>
+
+    <!--
+        查询所有设备各自最新一条实时数据（大屏总览使用）
+        通过子查询 MAX(collect_time) 分组取最新
+    -->
+    <select id="selectLatestAll" resultType="com.powermonitor.entity.RealtimeData">
+        SELECT r.*, d.device_name
+        FROM realtime_data r
+        INNER JOIN (
+            SELECT device_id, MAX(collect_time) AS max_time
+            FROM realtime_data
+            GROUP BY device_id
+        ) t ON r.device_id = t.device_id AND r.collect_time = t.max_time
+        LEFT JOIN device_info d ON r.device_id = d.id
+    </select>
+
+    <!--
+        查询指定设备在指定时间范围内的历史数据
+        按采集时间正序排列，用于趋势折线图
+    -->
+    <select id="selectByDeviceAndTimeRange" resultType="com.powermonitor.entity.RealtimeData">
+        SELECT * FROM realtime_data
+        WHERE device_id  = #{deviceId}
+          AND collect_time &gt;= #{startTime}
+          AND collect_time &lt;= #{endTime}
+        ORDER BY collect_time ASC
+    </select>
+
+    <!-- 统计今日（CURDATE）的总有功能量（kWh，即正向能量之和） -->
+    <select id="sumTodayEnergy" resultType="java.lang.Double">
+        SELECT SUM(positive_energy)
+        FROM realtime_data
+        WHERE DATE(collect_time) = CURDATE()
+    </select>
+
+</mapper>

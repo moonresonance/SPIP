@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.powermonitor.mapper.AlarmRecordMapper">
+
+    <!--
+        分页查询告警记录（关联设备名称和处理人姓名）
+        支持按 deviceId/status/alarmLevel/startTime/endTime 动态过滤
+    -->
+    <select id="selectPageWithDevice" resultType="com.powermonitor.entity.AlarmRecord">
+        SELECT a.*, d.device_name, u.real_name AS handler_name
+        FROM alarm_record a
+        LEFT JOIN device_info d ON a.device_id = d.id
+        LEFT JOIN sys_user    u ON a.handler_id = u.id
+        <where>
+            <if test="deviceId   != null">AND a.device_id    = #{deviceId}</if>
+            <if test="status     != null">AND a.status       = #{status}</if>
+            <if test="alarmLevel != null">AND a.alarm_level  = #{alarmLevel}</if>
+            <if test="startTime  != null and startTime != ''">AND a.alarm_time &gt;= #{startTime}</if>
+            <if test="endTime    != null and endTime   != ''">AND a.alarm_time &lt;= #{endTime}</if>
+        </where>
+        ORDER BY a.alarm_time DESC
+    </select>
+
+    <!-- 统计未确认（status=0）的告警数量 -->
+    <select id="countUnhandled" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM alarm_record WHERE status = 0
+    </select>
+
+    <!-- 今日各告警级别数量统计 -->
+    <select id="countTodayByLevel" resultType="java.util.Map">
+        SELECT alarm_level, COUNT(*) AS count
+        FROM alarm_record
+        WHERE DATE(alarm_time) = CURDATE()
+        GROUP BY alarm_level
+    </select>
+
+</mapper>

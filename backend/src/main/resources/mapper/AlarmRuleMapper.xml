@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.powermonitor.mapper.AlarmRuleMapper">
+    <!--
+        AlarmRuleMapper 所有字段均由 MyBatis-Plus BaseMapper 的通用方法处理，
+        无自定义复杂查询，因此本 XML 仅作占位，保持标准结构。
+        如后续需要自定义联表查询可在此扩展。
+    -->
+</mapper>
