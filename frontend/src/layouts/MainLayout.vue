@@ -45,7 +45,7 @@
       </el-header>
 
       <!-- 主内容区 -->
-      <el-main class="main-content">
+      <el-main class="main-content" :style="{ padding: route.path === '/dashboard' ? '0' : '20px' }">
         <router-view />
       </el-main>
     </el-container>
@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
 import { getUnhandledCount } from '@/api/alarm'
@@ -64,17 +64,24 @@ const authStore = useAuthStore()
 const collapsed = ref(false)
 const unhandledAlarms = ref(0)
 
-const menuItems = [
-  { path: '/dashboard', title: '可视化大屏', icon: 'DataBoard' },
-  { path: '/monitor',   title: '实时监控',   icon: 'Monitor' },
-  { path: '/device',    title: '设备管理',   icon: 'Setting' },
-  { path: '/alarm',     title: '告警管理',   icon: 'Bell' },
-  { path: '/alarm-rule',title: '告警规则',   icon: 'WarnTriangleFilled' },
-  { path: '/iot-gateway',title: 'IoT 网关',     icon: 'Connection' },
-  { path: '/analysis',  title: '数据分析',   icon: 'TrendCharts' },
-  { path: '/report',    title: '报表中心',   icon: 'Document' },
-  { path: '/system',    title: '系统管理',   icon: 'Tools' },
+// 全量菜单定义，roles 字段表示哪些角色可见（为空 = 所有人可见）
+const ALL_MENUS = [
+  { path: '/dashboard',   title: '可视化大屏', icon: 'DataBoard',         roles: ['ADMIN', 'OPERATOR', 'READONLY'] },
+  { path: '/monitor',     title: '实时监控',   icon: 'Monitor',           roles: ['ADMIN', 'OPERATOR', 'READONLY'] },
+  { path: '/device',      title: '设备管理',   icon: 'Setting',           roles: ['ADMIN', 'OPERATOR'] },
+  { path: '/alarm',       title: '告警管理',   icon: 'Bell',              roles: ['ADMIN', 'OPERATOR'] },
+  { path: '/alarm-rule',  title: '告警规则',   icon: 'WarnTriangleFilled',roles: ['ADMIN', 'OPERATOR'] },
+  { path: '/iot-gateway', title: 'IoT 网关',   icon: 'Connection',        roles: ['ADMIN', 'OPERATOR'] },
+  { path: '/analysis',    title: '数据分析',   icon: 'TrendCharts',       roles: ['ADMIN', 'OPERATOR', 'READONLY'] },
+  { path: '/report',      title: '报表中心',   icon: 'Document',          roles: ['ADMIN', 'OPERATOR', 'READONLY'] },
+  { path: '/system',      title: '系统管理',   icon: 'Tools',             roles: ['ADMIN'] },
+  { path: '/role-manage', title: '角色管理',   icon: 'UserFilled',        roles: ['ADMIN'] },
 ]
+
+// 根据当前用户角色动态过滤菜单
+const menuItems = computed(() =>
+  ALL_MENUS.filter(m => m.roles.includes(authStore.role))
+)
 
 async function loadAlarmCount() {
   try {

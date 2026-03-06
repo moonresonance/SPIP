@@ -2,32 +2,36 @@ package com.powermonitor.task;
 
 import com.powermonitor.common.RedisKeys;
 import com.powermonitor.entity.RealtimeData;
-import com.powermonitor.mapper.RealtimeDataMapper;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 实时数据持久化任务
- * 从 Redis 队列中弹出由于前端高频产生的模拟数据，然后批量写入 MySQL，不阻塞主应用线程
+ * 从 Redis 队列中弹出由于前端高频产生的模拟数据，批量写入 TDengine
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class DataPersistenceTask {
 
-    private final RedisTemplate<String, Object> redisTemplate;
-    private final RealtimeDataMapper realtimeDataMapper;
+    @Resource
+    private RedisTemplate<String, Object> redisTemplate;
+
+    @Resource(name = "tdengineJdbcTemplate")
+    private JdbcTemplate tdengineJdbcTemplate;
+
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
     /**
      * 每 10 秒执行一次，从队列中取走数据做批量插入
-     * 使用 @Async 提交到 dbPersistenceExecutor 线程池运行，跟其他任务隔离
      */
     @Async("dbPersistenceExecutor")
     @Scheduled(fixedRate = 10000)
@@ -36,7 +40,6 @@ public class DataPersistenceTask {
         if (size == null || size == 0)
             return;
 
-        // 每次最多处理 500 条防止内存爆炸
         int batchSize = Math.min(size.intValue(), 500);
         List<RealtimeData> list = new ArrayList<>();
 
@@ -49,15 +52,36 @@ public class DataPersistenceTask {
 
         if (!list.isEmpty()) {
             try {
-                // 使用 Mapper 提供的批量插入方法（如果没有需要自己实现或用 forEach）
-                // MyBatis-Plus BaseMapper 并不直接带有 insertBatchSomeColumn，也可以直接用 foreach
+                List<String> sqls = new ArrayList<>();
                 for (RealtimeData data : list) {
-                    realtimeDataMapper.insert(data);
+                    // TDengine 自动建表语法: INSERT INTO db.subtable USING db.supertable TAGS (...)
+                    // VALUES (...)
+                    String subTableName = "device_" + data.getDeviceId();
+                    String sql = String.format(
+                            "INSERT INTO %s USING power_realtime_data TAGS (%d, '%s', '%s') VALUES " +
+                                    "('%s', %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f)",
+                            subTableName,
+                            data.getDeviceId(),
+                            data.getDeviceName(), // device_code is not in RealtimeData, we use name temporarily unless
+                                                  // we join it
+                            data.getDeviceName(),
+                            data.getCollectTime().format(FORMATTER),
+                            data.getVoltageA(), data.getVoltageB(), data.getVoltageC(),
+                            data.getVoltageAb(), data.getVoltageBc(), data.getVoltageCa(),
+                            data.getCurrentA(), data.getCurrentB(), data.getCurrentC(), data.getCurrentN(),
+                            data.getActivePower(), data.getReactivePower(), data.getApparentPower(),
+                            data.getPowerFactor(), data.getFrequency(),
+                            data.getVoltageThdA(), data.getVoltageThdB(), data.getVoltageThdC(),
+                            data.getCurrentThdA(), data.getCurrentThdB(), data.getCurrentThdC(),
+                            data.getVoltageUnbalance(), data.getCurrentUnbalance(),
+                            data.getPositiveEnergy(), data.getNegativeEnergy(), data.getTemperature());
+                    sqls.add(sql);
                 }
-                log.debug("成功批量持久化 {} 条实时数据到 MySQL", list.size());
+
+                tdengineJdbcTemplate.batchUpdate(sqls.toArray(new String[0]));
+                log.debug("成功批量持久化 {} 条实时数据到 TDengine", list.size());
             } catch (Exception e) {
-                log.error("批量持久化数据失败", e);
-                // 失败补偿：把取出来的数据偷偷塞回右边
+                log.error("批量持久化数据到 TDengine 失败", e);
                 for (RealtimeData data : list) {
                     redisTemplate.opsForList().rightPush(RedisKeys.REALTIME_DATA_QUEUE, data);
                 }

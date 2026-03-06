@@ -19,6 +19,11 @@ spring:
       max-wait: 60000
       validation-query: SELECT 1
       test-while-idle: true
+  tdengine:
+    url: jdbc:TAOS-RS://localhost:6041/kb_td?timezone=UTC-8&charset=UTF-8
+    username: root
+    password: taosdata
+    driver-class-name: com.taosdata.jdbc.rs.RestfulDriver
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai

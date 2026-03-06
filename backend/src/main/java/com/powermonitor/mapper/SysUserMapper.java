@@ -17,4 +17,9 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * 用于登录鉴权
      */
     SysUser findByUsername(@Param("username") String username);
+
+    /**
+     * 查询用户的角色 roleCode（取第一个角色）
+     */
+    String findRoleCodeByUserId(@Param("userId") Long userId);
 }

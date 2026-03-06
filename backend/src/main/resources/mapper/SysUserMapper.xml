@@ -14,4 +14,16 @@
           AND u.deleted  = 0
     </select>
 
+    <!--
+        查询用户的角色 roleCode（通过 sys_user_role 中间表 JOIN sys_role）
+        多角色时取第一个
+    -->
+    <select id="findRoleCodeByUserId" resultType="java.lang.String">
+        SELECT r.role_code
+        FROM sys_user_role ur
+        JOIN sys_role r ON r.id = ur.role_id AND r.deleted = 0
+        WHERE ur.user_id = #{userId}
+        LIMIT 1
+    </select>
+
 </mapper>

@@ -16,7 +16,7 @@
             <div class="metric"><span class="m-label">有功功率</span><span class="m-val" style="color:#00d4ff">{{ d.activePower ?? '--' }} kW</span></div>
             <div class="metric"><span class="m-label">功率因数</span><span class="m-val">{{ d.powerFactor ?? '--' }}</span></div>
             <div class="metric"><span class="m-label">频率</span><span class="m-val">{{ d.frequency ?? '--' }} Hz</span></div>
-            <div class="metric"><span class="m-label">温度</span><span class="m-val" :style="{ color: (d.temperature > 60) ? '#ff4d4f' : '#52c41a' }">{{ d.temperature ?? '--' }} °C</span></div>
+
           </div>
           <div class="dev-time">采集时间: {{ d.collectTime?.substring(0,19) }}</div>
         </div>

@@ -40,10 +40,13 @@ public class AuthController {
         String token = jwtUtil.generateToken(username, user.getId());
 
         Map<String, Object> result = new HashMap<>();
+        // 从 sys_user_role + sys_role 表获取用户角色码
+        String roleCode = userMapper.findRoleCodeByUserId(user.getId());
         result.put("token", token);
         result.put("userId", user.getId());
         result.put("username", user.getUsername());
         result.put("realName", user.getRealName());
+        result.put("role", roleCode != null ? roleCode : "READONLY");
         return R.ok("登录成功", result);
     }
 

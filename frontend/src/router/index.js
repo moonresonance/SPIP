@@ -67,6 +67,12 @@ const routes = [
                 name: 'System',
                 component: () => import('@/views/System.vue'),
                 meta: { title: '系统管理', icon: 'Tools' }
+            },
+            {
+                path: 'role-manage',
+                name: 'RoleManage',
+                component: () => import('@/views/RoleManage.vue'),
+                meta: { title: '角色管理', icon: 'UserFilled' }
             }
         ]
     }

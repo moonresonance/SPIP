@@ -8,6 +8,8 @@ export const useAuthStore = defineStore('auth', () => {
     const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || '{}'))
 
     const isLoggedIn = computed(() => !!token.value)
+    // 角色: ADMIN / OPERATOR / READONLY，默认 READONLY
+    const role = computed(() => userInfo.value.role || 'READONLY')
 
     async function login(username, password) {
         const res = await apiLogin({ username, password })
@@ -15,7 +17,8 @@ export const useAuthStore = defineStore('auth', () => {
         userInfo.value = {
             userId: res.data.userId,
             username: res.data.username,
-            realName: res.data.realName
+            realName: res.data.realName,
+            role: res.data.role || 'READONLY'
         }
         localStorage.setItem('token', token.value)
         localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
@@ -30,5 +33,6 @@ export const useAuthStore = defineStore('auth', () => {
         router.push('/login')
     }
 
-    return { token, userInfo, isLoggedIn, login, logout }
+    return { token, userInfo, isLoggedIn, role, login, logout }
 })
+
